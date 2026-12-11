@@ -48,6 +48,6 @@ describe('Bitir → özet (kaynak)', () => {
     expect(ACTIVE.match(/router\.replace\('\/\(tabs\)\/workout'\)/g)).toHaveLength(1);
     // Özette dönüş yalnızca close() içinde; açılışta kendiliğinden çağrılmıyor
     expect(SUMMARY.match(/router\.replace\(/g)).toHaveLength(1);
-    expect(SUMMARY).toMatch(/const close = \(\) => router\.replace\('\/\(tabs\)\/workout'\);/);
+    expect(SUMMARY).toMatch(/const close = \(\) => \{[\s\S]*?router\.replace\('\/\(tabs\)\/workout'\);\s*\};/);
   });
 });

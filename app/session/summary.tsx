@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, BackHandler, ScrollView, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useScreenTopInset } from '@/hooks/useSafeBottom';
-import { ChevronRight, Trophy } from 'lucide-react-native';
+import { ChevronRight, Share2, Trophy } from 'lucide-react-native';
 
 import { useDb } from '@/hooks/useDb';
 import { useColors } from '@/hooks/useTheme';
@@ -28,10 +28,15 @@ import {
   summaryRecordPage,
   type LoadedSummary,
 } from '@/lib/workoutSummary';
-import { DisplayName, Glow, ListRow, PrimaryButton, SectionLabel, StatCard } from '@/components/ui';
+import { DisplayName, Glow, ListRow, PrimaryButton, SecondaryButton, SectionLabel, StatCard } from '@/components/ui';
 import { Text } from '@/components/ui/Text';
 import { NoteEditor } from '@/components/NoteEditor';
 import { RecordCelebration } from '@/components/RecordCelebration';
+import { SharePreviewSheet } from '@/components/SharePreviewSheet';
+import { recordShareCard, type ShareCardData } from '@/lib/shareCard';
+import { isGoodWorkout } from '@/lib/storeReview';
+import { maybeRequestReview } from '@/lib/storeReviewNative';
+import { loadWorkoutShareCard } from '@/lib/shareData';
 
 export default function WorkoutSummaryScreen() {
   const COLORS = useColors();
@@ -42,6 +47,14 @@ export default function WorkoutSummaryScreen() {
   const [summary, setSummary] = useState<LoadedSummary | null | undefined>(undefined);
   const [recordPage, setRecordPage] = useState<RecordPageData | null | undefined>(undefined);
   const [recordSeen, setRecordSeen] = useState(false);
+  // 0.13: paylaşım önizlemesi (rekor kartı ya da antrenman kartı)
+  const [shareCard, setShareCard] = useState<ShareCardData | null>(null);
+  const shareSheet = <SharePreviewSheet card={shareCard} onClose={() => setShareCard(null)} />;
+  const shareWorkout = () => {
+    loadWorkoutShareCard(db, id!)
+      .then((card) => setShareCard(card))
+      .catch((err) => console.error('[SHARE] Antrenman kartı okunamadı:', err));
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -91,14 +104,33 @@ export default function WorkoutSummaryScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [summary, recordPage]);
 
-  const close = () => router.replace('/(tabs)/workout');
+  // 0.13 Bölüm 6: iyi geçen antrenmanın özetinden çıkarken değerlendirme
+  // isteği (koşullar ve 90 günlük sınır `storeReview.ts`'te)
+  const close = () => {
+    if (
+      summary &&
+      isGoodWorkout({
+        completedSets: summary.completedSets,
+        plannedSets: plannedSetCount(summary.completedSets, planned != null ? Number(planned) : null),
+      })
+    ) {
+      void maybeRequestReview(db, 'summary-exit');
+    }
+    router.replace('/(tabs)/workout');
+  };
   const showRecord = page != null && !recordSeen;
+
+  /** Rekor sayfası kapanınca özete geçilir; değerlendirme isteği de burada */
+  const closeRecord = () => {
+    setRecordSeen(true);
+    void maybeRequestReview(db, 'record-closed');
+  };
 
   // Geri tuşu da "Kaydet ve kapat" gibi (aktif antrenman ekranı artık yok);
   // rekor sayfasındayken özete geçer, not ve ayrıntılar atlanmasın
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (showRecord) setRecordSeen(true);
+      if (showRecord) closeRecord();
       else close();
       return true;
     });
@@ -119,7 +151,12 @@ export default function WorkoutSummaryScreen() {
     return (
       <>
         <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
-        <RecordCelebration page={page} onContinue={() => setRecordSeen(true)} />
+        <RecordCelebration
+          page={page}
+          onContinue={closeRecord}
+          onShare={() => setShareCard(recordShareCard(page))}
+        />
+        {shareSheet}
       </>
     );
   }
@@ -222,10 +259,12 @@ export default function WorkoutSummaryScreen() {
           </>
         )}
 
-        <View className="mt-auto pt-6">
+        <View className="mt-auto pt-6 gap-2.5">
+          {summary && <SecondaryButton label="Paylaş" icon={Share2} onPress={shareWorkout} />}
           <PrimaryButton label="Kaydet ve kapat" icon={summary ? undefined : ChevronRight} onPress={close} />
         </View>
       </ScrollView>
+      {shareSheet}
     </View>
   );
 }

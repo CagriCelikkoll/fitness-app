@@ -32,6 +32,8 @@ import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 
 import { isInternalChannel } from '@/lib/appVariant';
+import { openStorePage, storePageAvailable } from '@/lib/storeReviewNative';
+import { googleSignOut } from '@/lib/googleSignInNative';
 import Storage from 'expo-sqlite/kv-store';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { eq, sql } from 'drizzle-orm';
@@ -326,6 +328,7 @@ export function AccountSection() {
           // Push token'ı oturum varken silinir (v3.3)
           void unregisterPushBeforeSignOut()
             .then(() => signOut(getSupabase()))
+            .then(() => googleSignOut())
             .finally(() => setSigningOut(false));
         },
       },
@@ -505,6 +508,7 @@ function OwnerMismatchCard() {
     setSigningOut(true);
     void unregisterPushBeforeSignOut()
       .then(() => signOut(getSupabase()))
+      .then(() => googleSignOut())
       .finally(() => setSigningOut(false));
   };
 
@@ -887,7 +891,8 @@ export function WorkoutSection({
         }}
       />
       <ToggleRow
-        label="Dinlenme bitiminde titreşim"
+        label="Titreşim"
+        description="Set tamamlanınca, dinlenme bitince ve rekor kırınca. Telefonun dokunma titreşimi kapalıysa titremez."
         value={vibrate}
         onChange={(v) => {
           setVibrate(v);
@@ -1391,6 +1396,12 @@ export function AboutSection() {
             <Text className="text-muted text-base">{row.label}</Text>
           </ListRow>
         ))}
+        {/* 0.13 Bölüm 6: mağaza sayfası (iOS'ta App Store kimliği gelene kadar yok) */}
+        {storePageAvailable && (
+          <ListRow divider chevron onPress={openStorePage}>
+            <Text className="text-fg text-base">Uygulamayı değerlendir</Text>
+          </ListRow>
+        )}
         <ListRow divider chevron onPress={() => router.push('/onboarding')}>
           <Text className="text-fg text-base">Tanıtımı tekrar göster</Text>
         </ListRow>

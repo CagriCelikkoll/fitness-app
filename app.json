@@ -3,7 +3,7 @@
     "name": "Dinç",
     "slug": "fitness-tracker",
     "scheme": "dinc",
-    "version": "0.12.0",
+    "version": "0.13.0",
     "orientation": "portrait",
     "icon": "./assets/brand/icon.png",
     "userInterfaceStyle": "automatic",
@@ -16,7 +16,16 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.dincapp.antrenman",
-      "icon": "./assets/brand/icon.png"
+      "icon": "./assets/brand/icon.png",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "tr",
+        "CFBundleLocalizations": [
+          "tr"
+        ],
+        "NSPhotoLibraryAddUsageDescription": "Paylaşım kartını fotoğraflarına kaydetmek için.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -99,7 +108,23 @@
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
-      ]
+      ],
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false,
+          "style": "light"
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false,
+          "faceIDPermission": false
+        }
+      ],
+      "expo-apple-authentication",
+      "./plugins/withBackupRules"
     ],
     "experiments": {
       "typedRoutes": true
