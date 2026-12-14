@@ -26,6 +26,17 @@ export const FOCUS_SWIPE = {
   rubberRatio: 0.4,
 } as const;
 
+/**
+ * Dikey kaydırma geçiş jestinin kararını beklesin mi. iOS'ta evet:
+ * UIScrollView'ın pan tanıyıcısı yatay harekette de ~10 pt'de başlıyor ve
+ * 20 px'lik geçiş jestini iptal ediyor (cihazda içerik hiç kıpırdamıyordu).
+ * Android'de dikey ScrollView yalnızca dikey harekette dokunuşu alıyor;
+ * orada ilişki kurulmaz.
+ */
+export function locksVerticalScroll(os: string): boolean {
+  return os === 'ios';
+}
+
 /** Kenarda lastik: sürükleme büyüdükçe kayma azalarak artar */
 export function rubberBand(dx: number, width: number): number {
   'worklet';

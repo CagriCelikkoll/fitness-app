@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { FOCUS_SWIPE, dragOffset, rubberBand, swipeDirection } from '@/lib/focusSwipe';
+import { FOCUS_SWIPE, dragOffset, locksVerticalScroll, rubberBand, swipeDirection } from '@/lib/focusSwipe';
 import { hapticCall } from '@/lib/haptics';
 
 const W = 400;
@@ -74,5 +74,26 @@ describe('odakta yana kaydırma: titreşim ve bağlantı', () => {
     expect(active).toMatch(/<FocusSwipeExclusion>\s*<ScrollView\s+horizontal/);
     // Hareket değişimi elle geçişle aynı yoldan: dinlenme sonrası otomatik geçiş iptal
     expect(active).toContain('onChange={goToExercise}');
+  });
+});
+
+describe('odakta yana kaydırma: iOS dikey kaydırma kilidi', () => {
+  const src = readFileSync('src/components/FocusSwipe.tsx', 'utf8');
+  const active = readFileSync('app/session/active.tsx', 'utf8');
+
+  it('yalnızca iOS: dikey kaydırma geçiş jestinin kararını bekler', () => {
+    expect(locksVerticalScroll('ios')).toBe(true);
+    expect(locksVerticalScroll('android')).toBe(false);
+    expect(src).toContain('SCROLL_LOCK ? g.blocksExternalGesture(scroll) : g');
+  });
+
+  it('odak içeriğinin dikey ScrollView\'ı gesture-handler\'a tanıtılıyor', () => {
+    expect(active).toMatch(/<FocusSwipeScroll>\s*<ScrollView\s+className="flex-1"/);
+    expect(src).toMatch(/export function FocusSwipeScroll[\s\S]*<GestureDetector gesture=\{ctx\.scroll\}>/);
+  });
+
+  it('set şeridi hariç tutma ve kaydırma kilidi ayrı jestler', () => {
+    expect(src).toContain('<GestureDetector gesture={ctx.exclusion}>');
+    expect(src).toContain('.requireExternalGestureToFail(exclusion)');
   });
 });

@@ -93,7 +93,7 @@ import { useProgressionSetting } from '@/hooks/useProgressionSetting';
 import { useColors, useContextOutline, useContextTones } from '@/hooks/useTheme';
 import { useScreenTopInset } from '@/hooks/useSafeBottom';
 import { FocusSheet } from '@/components/FocusSheet';
-import { FocusSwipe, FocusSwipeExclusion } from '@/components/FocusSwipe';
+import { FocusSwipe, FocusSwipeExclusion, FocusSwipeScroll } from '@/components/FocusSwipe';
 import { RestTimerBar, useRestTimerController, type RestTimerController } from '@/components/RestTimer';
 import { RestScreen, WorkoutClock, type RestLastSet, type RestNextCard } from '@/components/RestScreen';
 import { NoteEditor } from '@/components/NoteEditor';
@@ -990,147 +990,150 @@ function FocusView({
 
   return (
     <>
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="pb-4"
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Bölümlü ilerleme çizgisi: her hareket bir bölüm */}
-        <View className="flex-row gap-1 mx-4 mt-3.5" importantForAccessibility="no-hide-descendants">
-          {segments.map((fill, i) => (
-            <View key={i} className="flex-1 h-1 rounded-full bg-border overflow-hidden">
-              <View className="h-full rounded-full" style={{ width: `${fill * 100}%`, backgroundColor: tones.fill }} />
+      {/* iOS: dikey kaydırma yana kaydırma jestinin kararını bekler (`FocusSwipeScroll`) */}
+      <FocusSwipeScroll>
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="pb-4"
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Bölümlü ilerleme çizgisi: her hareket bir bölüm */}
+          <View className="flex-row gap-1 mx-4 mt-3.5" importantForAccessibility="no-hide-descendants">
+            {segments.map((fill, i) => (
+              <View key={i} className="flex-1 h-1 rounded-full bg-border overflow-hidden">
+                <View className="h-full rounded-full" style={{ width: `${fill * 100}%`, backgroundColor: tones.fill }} />
+              </View>
+            ))}
+          </View>
+  
+          <View className="px-5 pt-6 gap-2.5">
+            {/* İkonlar etiket satırında: uzun ad tam genişliği kullansın, kelime bölünmesin */}
+            <View className="flex-row items-center gap-2">
+              <View className="flex-1">
+                <SectionLabel color={color}>{label}</SectionLabel>
+              </View>
+              <IconButton icon={Info} accessibilityLabel="Nasıl yapılır" onPress={() => setSheet('info')} />
+              <IconButton
+                icon={NotebookPen}
+                accessibilityLabel={row.se.notes ? 'Notu düzenle' : 'Not ekle'}
+                color={row.se.notes ? tones.ink : undefined}
+                onPress={() => setSheet('note')}
+              />
             </View>
-          ))}
-        </View>
-
-        <View className="px-5 pt-6 gap-2.5">
-          {/* İkonlar etiket satırında: uzun ad tam genişliği kullansın, kelime bölünmesin */}
-          <View className="flex-row items-center gap-2">
-            <View className="flex-1">
-              <SectionLabel color={color}>{label}</SectionLabel>
-            </View>
-            <IconButton icon={Info} accessibilityLabel="Nasıl yapılır" onPress={() => setSheet('info')} />
-            <IconButton
-              icon={NotebookPen}
-              accessibilityLabel={row.se.notes ? 'Notu düzenle' : 'Not ekle'}
-              color={row.se.notes ? tones.ink : undefined}
-              onPress={() => setSheet('note')}
+            <DisplayName accessibilityRole="header" inset={2 * 20}>
+              {exerciseDisplayName(row.exercise)}
+            </DisplayName>
+            {muscles.length > 0 && <Text className="text-muted text-sm">{muscles.join(' · ')}</Text>}
+          </View>
+  
+          {/* Ağırlık ve tekrar kutuları */}
+          <View className="flex-row gap-2.5 mx-4 mt-5">
+            <ValueBox
+              caption={`Ağırlık · ${unitLabel}`}
+              value={decimalComma(weight)}
+              a11yLabel={weightA11yLabel(weight, weightUnit)}
+              keyboardType="decimal-pad"
+              editable={editable}
+              onChangeText={updateWeight}
+              minusLabel={`−${stepText}`}
+              plusLabel={`+${stepText}`}
+              minusA11y={`${stepText} ${weightUnit === 'lbs' ? 'libre' : 'kilogram'} azalt`}
+              plusA11y={`${stepText} ${weightUnit === 'lbs' ? 'libre' : 'kilogram'} artır`}
+              onMinus={() => updateWeight(stepWeight(weight, -step))}
+              onPlus={() => updateWeight(stepWeight(weight, step))}
+            />
+            <ValueBox
+              caption="Tekrar"
+              value={reps}
+              a11yLabel={repsA11yLabel(reps)}
+              keyboardType="number-pad"
+              maxLength={MAX_REP_DIGITS}
+              editable={editable}
+              onChangeText={updateReps}
+              minusLabel="−1"
+              plusLabel="+1"
+              minusA11y="1 tekrar azalt"
+              plusA11y="1 tekrar artır"
+              onMinus={() => updateReps(stepReps(reps, -1))}
+              onPlus={() => updateReps(stepReps(reps, 1))}
             />
           </View>
-          <DisplayName accessibilityRole="header" inset={2 * 20}>
-            {exerciseDisplayName(row.exercise)}
-          </DisplayName>
-          {muscles.length > 0 && <Text className="text-muted text-sm">{muscles.join(' · ')}</Text>}
-        </View>
-
-        {/* Ağırlık ve tekrar kutuları */}
-        <View className="flex-row gap-2.5 mx-4 mt-5">
-          <ValueBox
-            caption={`Ağırlık · ${unitLabel}`}
-            value={decimalComma(weight)}
-            a11yLabel={weightA11yLabel(weight, weightUnit)}
-            keyboardType="decimal-pad"
-            editable={editable}
-            onChangeText={updateWeight}
-            minusLabel={`−${stepText}`}
-            plusLabel={`+${stepText}`}
-            minusA11y={`${stepText} ${weightUnit === 'lbs' ? 'libre' : 'kilogram'} azalt`}
-            plusA11y={`${stepText} ${weightUnit === 'lbs' ? 'libre' : 'kilogram'} artır`}
-            onMinus={() => updateWeight(stepWeight(weight, -step))}
-            onPlus={() => updateWeight(stepWeight(weight, step))}
-          />
-          <ValueBox
-            caption="Tekrar"
-            value={reps}
-            a11yLabel={repsA11yLabel(reps)}
-            keyboardType="number-pad"
-            maxLength={MAX_REP_DIGITS}
-            editable={editable}
-            onChangeText={updateReps}
-            minusLabel="−1"
-            plusLabel="+1"
-            minusA11y="1 tekrar azalt"
-            plusA11y="1 tekrar artır"
-            onMinus={() => updateReps(stepReps(reps, -1))}
-            onPlus={() => updateReps(stepReps(reps, 1))}
-          />
-        </View>
-        <Text className="text-muted text-[13px] text-center mt-2.5 mx-5">
-          {editable ? 'Rakama dokun, yaz' : set ? 'Tamamlandı · düzenlemek için geri al' : 'Hareket tamam'}
-          {lastTimeText && (
-            <>
-              {' · Geçen sefer '}
-              <Text className="text-fg font-bold">{lastTimeText}</Text>
-            </>
+          <Text className="text-muted text-[13px] text-center mt-2.5 mx-5">
+            {editable ? 'Rakama dokun, yaz' : set ? 'Tamamlandı · düzenlemek için geri al' : 'Hareket tamam'}
+            {lastTimeText && (
+              <>
+                {' · Geçen sefer '}
+                <Text className="text-fg font-bold">{lastTimeText}</Text>
+              </>
+            )}
+          </Text>
+  
+          {/* v2.1 ilerleme önerisi */}
+          {data.suggestion && (
+            <View className="mx-4 mt-3 rounded-2xl bg-bg-surface border border-border px-4 pb-3">
+              <ProgressionHint
+                key={row.se.id}
+                suggestion={data.suggestion}
+                onApply={(weightKg) => applySuggestedWeight(db, row.se.id, weightKg)}
+              />
+            </View>
           )}
-        </Text>
-
-        {/* v2.1 ilerleme önerisi */}
-        {data.suggestion && (
-          <View className="mx-4 mt-3 rounded-2xl bg-bg-surface border border-border px-4 pb-3">
-            <ProgressionHint
-              key={row.se.id}
-              suggestion={data.suggestion}
-              onApply={(weightKg) => applySuggestedWeight(db, row.se.id, weightKg)}
-            />
-          </View>
-        )}
-
-        {/* Set şeridi (kendi yatay kaydırması; hareket geçişi burada başlamaz) */}
-        <FocusSwipeExclusion>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            className="mt-4"
-            contentContainerClassName="px-4 gap-1.5"
-          >
-            {sets.map((s, i) => {
-              const selected = setIndex === i;
-              const record = data.recordSetIds.has(s.id);
-              const shownWeight = !s.isCompleted && selected ? weight : s.weightKg;
-              const shownReps = !s.isCompleted && selected ? reps : s.reps;
-              const value = setValueText(shownWeight, shownReps);
-              return (
-                <Pressable
-                  key={s.id}
-                  onPress={() => setSelectedSetId(s.id)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={`Set ${s.setNumber}${s.isCompleted ? ', tamamlandı' : ''}${record ? ', rekor' : ''}, ${value}`}
-                  className={`min-w-[84px] min-h-[52px] rounded-[14px] items-center justify-center px-2 py-2 active:opacity-70 ${
-                    selected ? 'border-2' : s.isCompleted ? 'border border-transparent' : 'border border-border'
-                  }`}
-                  style={{
-                    borderColor: selected ? outline : undefined,
-                    backgroundColor: s.isCompleted ? withAlpha(tones.fill, CHIP_TINT_ALPHA) : undefined,
-                  }}
-                >
-                  <Text
-                    className={`text-xs font-bold ${s.isCompleted ? '' : selected ? 'text-fg' : 'text-muted'}`}
-                    style={s.isCompleted ? { color: tones.ink } : undefined}
-                  >
-                    Set {s.setNumber}
-                    {s.isCompleted ? ' ✓' : ''}
-                    {record ? ' 🏆' : ''}
-                  </Text>
-                  <Text numberOfLines={1} className={`font-display text-[15px] ${s.isCompleted || selected ? 'text-fg' : 'text-muted'}`}>
-                    {setChipText(shownWeight, shownReps)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-            <Pressable
-              onPress={data.handleAddSet}
-              accessibilityRole="button"
-              accessibilityLabel="Set ekle"
-              className="w-[60px] min-h-[52px] rounded-[14px] items-center justify-center border border-dashed border-border active:opacity-70"
+  
+          {/* Set şeridi (kendi yatay kaydırması; hareket geçişi burada başlamaz) */}
+          <FocusSwipeExclusion>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="mt-4"
+              contentContainerClassName="px-4 gap-1.5"
             >
-              <Plus color={COLORS.text} size={18} />
-            </Pressable>
-          </ScrollView>
-        </FocusSwipeExclusion>
-      </ScrollView>
+              {sets.map((s, i) => {
+                const selected = setIndex === i;
+                const record = data.recordSetIds.has(s.id);
+                const shownWeight = !s.isCompleted && selected ? weight : s.weightKg;
+                const shownReps = !s.isCompleted && selected ? reps : s.reps;
+                const value = setValueText(shownWeight, shownReps);
+                return (
+                  <Pressable
+                    key={s.id}
+                    onPress={() => setSelectedSetId(s.id)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`Set ${s.setNumber}${s.isCompleted ? ', tamamlandı' : ''}${record ? ', rekor' : ''}, ${value}`}
+                    className={`min-w-[84px] min-h-[52px] rounded-[14px] items-center justify-center px-2 py-2 active:opacity-70 ${
+                      selected ? 'border-2' : s.isCompleted ? 'border border-transparent' : 'border border-border'
+                    }`}
+                    style={{
+                      borderColor: selected ? outline : undefined,
+                      backgroundColor: s.isCompleted ? withAlpha(tones.fill, CHIP_TINT_ALPHA) : undefined,
+                    }}
+                  >
+                    <Text
+                      className={`text-xs font-bold ${s.isCompleted ? '' : selected ? 'text-fg' : 'text-muted'}`}
+                      style={s.isCompleted ? { color: tones.ink } : undefined}
+                    >
+                      Set {s.setNumber}
+                      {s.isCompleted ? ' ✓' : ''}
+                      {record ? ' 🏆' : ''}
+                    </Text>
+                    <Text numberOfLines={1} className={`font-display text-[15px] ${s.isCompleted || selected ? 'text-fg' : 'text-muted'}`}>
+                      {setChipText(shownWeight, shownReps)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+              <Pressable
+                onPress={data.handleAddSet}
+                accessibilityRole="button"
+                accessibilityLabel="Set ekle"
+                className="w-[60px] min-h-[52px] rounded-[14px] items-center justify-center border border-dashed border-border active:opacity-70"
+              >
+                <Plus color={COLORS.text} size={18} />
+              </Pressable>
+            </ScrollView>
+          </FocusSwipeExclusion>
+        </ScrollView>
+      </FocusSwipeScroll>
 
       {/* Alt: Seti tamamla + Sıradaki */}
       <View className="px-4 pt-2 pb-2 gap-1">
