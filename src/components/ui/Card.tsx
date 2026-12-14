@@ -1,8 +1,5 @@
 import type { ReactNode } from 'react';
-import { type PressableProps } from 'react-native';
-import Animated from 'react-native-reanimated';
-
-import { AnimatedPressable, ENTER_CARD, MOTION, usePressScale } from '@/components/ui/motion';
+import { Pressable, View, type PressableProps } from 'react-native';
 
 export type CardVariant = 'default' | 'accent' | 'outline';
 
@@ -23,7 +20,6 @@ export interface CardProps extends Omit<PressableProps, 'children'> {
 /**
  * Temel kart yüzeyi. `onPress` verilirse (ya da `<Link asChild>` içine
  * konursa) basılabilir olur; aksi halde düz View.
- * v4.1: ilk çizimde kısa giriş (`ENTER_CARD`), basılabilirse hafif küçülme.
  */
 export function Card({
   variant = 'default',
@@ -37,44 +33,15 @@ export function Card({
 
   if (onPress) {
     return (
-      <PressableCard cls={cls} onPress={onPress} {...rest}>
+      <Pressable
+        onPress={onPress}
+        className={`${cls} active:opacity-80`}
+        {...rest}
+      >
         {children}
-      </PressableCard>
+      </Pressable>
     );
   }
 
-  return (
-    <Animated.View entering={ENTER_CARD} className={cls}>
-      {children}
-    </Animated.View>
-  );
-}
-
-function PressableCard({
-  cls,
-  children,
-  onPressIn,
-  onPressOut,
-  style,
-  ...rest
-}: Omit<PressableProps, 'children'> & { cls: string; children?: ReactNode }) {
-  const press = usePressScale(MOTION.cardScale);
-  return (
-    <AnimatedPressable
-      entering={ENTER_CARD}
-      className={`${cls} active:opacity-80`}
-      {...rest}
-      style={[typeof style === 'function' ? undefined : style, press.style]}
-      onPressIn={(e) => {
-        press.pressIn();
-        onPressIn?.(e);
-      }}
-      onPressOut={(e) => {
-        press.pressOut();
-        onPressOut?.(e);
-      }}
-    >
-      {children}
-    </AnimatedPressable>
-  );
+  return <View className={cls}>{children}</View>;
 }

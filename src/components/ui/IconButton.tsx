@@ -1,7 +1,6 @@
-import { type PressableProps } from 'react-native';
+import { Pressable, type PressableProps } from 'react-native';
 import type { LucideIcon } from 'lucide-react-native';
 
-import { AnimatedPressable, usePressScale } from '@/components/ui/motion';
 import { useColors } from '@/hooks/useTheme';
 
 interface IconButtonProps extends Omit<PressableProps, 'children' | 'accessibilityLabel'> {
@@ -16,7 +15,7 @@ interface IconButtonProps extends Omit<PressableProps, 'children' | 'accessibili
   className?: string;
 }
 
-/** 44×44, radius 14 (v4.0a 1.5); v4.1: basınca hafif küçülme */
+/** 44×44, radius 14 (v4.0a 1.5) */
 export function IconButton({
   icon: Icon,
   variant = 'surface',
@@ -24,17 +23,13 @@ export function IconButton({
   iconSize = 20,
   className = '',
   disabled,
-  style,
-  onPressIn,
-  onPressOut,
   ...rest
 }: IconButtonProps) {
   const COLORS = useColors();
-  const press = usePressScale();
   const bg = variant === 'surface' ? 'bg-bg-elevated' : variant === 'brand' ? 'bg-accent' : '';
   const iconColor = color ?? (variant === 'brand' ? COLORS.accentFg : COLORS.text);
   return (
-    <AnimatedPressable
+    <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
@@ -42,18 +37,9 @@ export function IconButton({
       className={`w-11 h-11 rounded-[14px] items-center justify-center active:opacity-70 ${bg} ${
         disabled ? 'opacity-40' : ''
       } ${className}`}
-      style={[typeof style === 'function' ? undefined : style, press.style]}
-      onPressIn={(e) => {
-        press.pressIn();
-        onPressIn?.(e);
-      }}
-      onPressOut={(e) => {
-        press.pressOut();
-        onPressOut?.(e);
-      }}
       {...rest}
     >
       <Icon color={iconColor} size={iconSize} strokeWidth={2} />
-    </AnimatedPressable>
+    </Pressable>
   );
 }

@@ -29,27 +29,3 @@ describe('yığın geçişleri (v4.1 Bölüm 3)', () => {
     }
   });
 });
-
-describe('hafif hareketler', () => {
-  const read = (f: string) => readFileSync(`src/components/ui/${f}`, 'utf8');
-
-  it('kart ve liste satırı kısa giriş animasyonuyla', () => {
-    expect(read('Card.tsx')).toContain('entering={ENTER_CARD}');
-    expect(read('ListRow.tsx')).toContain('entering={ENTER_ROW}');
-  });
-
-  it('düğmeler basınca küçülüyor; kendi onPressIn / onPressOut işleyicileri korunuyor', () => {
-    for (const f of ['Buttons.tsx', 'IconButton.tsx', 'Card.tsx']) {
-      const src = read(f);
-      expect(src, f).toContain('usePressScale(');
-      expect(src, f).toContain('onPressIn?.(e)');
-      expect(src, f).toContain('onPressOut?.(e)');
-    }
-  });
-
-  it('abartısız: kısa süreler, küçük ölçek', () => {
-    const motion = read('motion.tsx');
-    expect(motion).toMatch(/cardMs: 2\d\d,/);
-    expect(motion).toMatch(/buttonScale: 0\.9[5-9],/);
-  });
-});
