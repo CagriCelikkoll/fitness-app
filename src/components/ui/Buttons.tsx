@@ -1,6 +1,7 @@
-import { ActivityIndicator, Pressable, type PressableProps } from 'react-native';
+import { ActivityIndicator, type PressableProps } from 'react-native';
 import type { LucideIcon } from 'lucide-react-native';
 
+import { AnimatedPressable, usePressScale } from '@/components/ui/motion';
 import { Text } from '@/components/ui/Text';
 import { useColors, useContextTones } from '@/hooks/useTheme';
 import type { ContextKind } from '@/theme';
@@ -40,20 +41,32 @@ function BaseButton({
   className = '',
   tone,
   style,
+  onPressIn,
+  onPressOut,
   ...rest
 }: ButtonProps & { tone: Tone }) {
   const COLORS = useColors();
+  // v4.1: basınca hafif küçülme
+  const press = usePressScale();
   const off = disabled || loading;
   const t: Tone = off ? { container: 'bg-bg-elevated', text: 'text-muted', iconColor: COLORS.muted } : tone;
   const dynamic = !off && t.backgroundColor ? { backgroundColor: t.backgroundColor } : null;
 
   return (
-    <Pressable
+    <AnimatedPressable
       disabled={off}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!off, busy: loading }}
       className={`${BASE} ${HEIGHT[size]} ${t.container} ${className}`}
-      style={typeof style === 'function' ? style : [dynamic, style]}
+      style={[dynamic, typeof style === 'function' ? undefined : style, press.style]}
+      onPressIn={(e) => {
+        press.pressIn();
+        onPressIn?.(e);
+      }}
+      onPressOut={(e) => {
+        press.pressOut();
+        onPressOut?.(e);
+      }}
       {...rest}
     >
       {loading ? (
@@ -67,7 +80,7 @@ function BaseButton({
       >
         {label}
       </Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

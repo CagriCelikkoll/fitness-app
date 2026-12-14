@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, View, type PressableProps } from 'react-native';
+import { View, type PressableProps } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { ChevronRight } from 'lucide-react-native';
+import { AnimatedPressable, ENTER_ROW } from '@/components/ui/motion';
 import { useColors } from '@/hooks/useTheme';
 
 
@@ -18,6 +20,7 @@ interface ListRowProps extends Omit<PressableProps, 'children'> {
 /**
  * Sol içerik + sağ içerik satırı. `onPress` verilirse (ya da
  * `<Link asChild>` içine konursa) basılabilir.
+ * v4.1: ilk çizimde kısa solukluk girişi (`ENTER_ROW`).
  */
 export function ListRow({
   children,
@@ -47,15 +50,20 @@ export function ListRow({
 
   if (onPress) {
     return (
-      <Pressable
+      <AnimatedPressable
+        entering={ENTER_ROW}
         onPress={onPress}
         className={`${cls} active:opacity-70`}
         {...rest}
       >
         {content}
-      </Pressable>
+      </AnimatedPressable>
     );
   }
 
-  return <View className={cls}>{content}</View>;
+  return (
+    <Animated.View entering={ENTER_ROW} className={cls}>
+      {content}
+    </Animated.View>
+  );
 }
