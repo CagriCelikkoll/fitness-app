@@ -21,6 +21,9 @@
       "android": {
         "buildType": "apk"
       },
+      "ios": {
+        "distribution": "internal"
+      },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://iuugvgpcwqiwyrrouwrn.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_g9cFuJOUm4Y_-mdLvByPTw_d_zf15K-"
