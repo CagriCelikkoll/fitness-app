@@ -1,7 +1,7 @@
 import '../global.css';
 
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import { Text } from '@/components/ui/Text';
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
@@ -30,6 +30,7 @@ import { AppThemeProvider, useColors } from '@/hooks/useTheme';
 import { useScreenBottomInset } from '@/hooks/useSafeBottom';
 import { FONT_ASSETS } from '@/lib/fontAssets';
 import { FONT_FAMILIES } from '@/lib/typography';
+import { STACK_ANIMATION, STACK_FULL_SCREEN_GESTURE, modalAnimation } from '@/lib/navigationMotion';
 
 // Dinlenme bildirimi: ön plan işleyicisi + sayaç dinleyicisi. İzin
 // burada istenmiyor, ilk dinlenme başlarken soruluyor.
@@ -197,6 +198,9 @@ function RootStack() {
         headerTitleStyle: { fontFamily: FONT_FAMILIES.semibold },
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: COLORS.bg, paddingBottom: bottomInset(route.name) },
+        // v4.1: iOS kayma geçişi ve her yerden geri kaydırma (`navigationMotion.ts`)
+        animation: STACK_ANIMATION,
+        fullScreenGestureEnabled: STACK_FULL_SCREEN_GESTURE,
       })}
     >
       <Stack.Screen
@@ -216,6 +220,7 @@ function RootStack() {
         options={{
           title: 'Rutin',
           presentation: 'modal',
+          animation: modalAnimation(Platform.OS),
         }}
       />
       <Stack.Screen
@@ -236,7 +241,7 @@ function RootStack() {
       />
       <Stack.Screen
         name="metrics/[date]"
-        options={{ title: 'Ölçüm', presentation: 'modal' }}
+        options={{ title: 'Ölçüm', presentation: 'modal', animation: modalAnimation(Platform.OS) }}
       />
       <Stack.Screen
         name="history"

@@ -183,7 +183,12 @@ function IntroPageView({
           <Text className="font-display text-accent">{item.accent.join('\n')}</Text>
         </Text>
         <Text className="text-fg text-[15px] leading-[22px]">{item.body}</Text>
-        <ProgressDots index={index} count={INTRO_PAGES.length} label={`Sayfa ${index + 1} / ${INTRO_PAGES.length}`} />
+        <ProgressDots
+          index={index}
+          count={INTRO_PAGES.length}
+          label={`Sayfa ${index + 1} / ${INTRO_PAGES.length}`}
+          hidden={textTop == null}
+        />
         <PrimaryButton label={item.cta} onPress={onCta} />
 
         {index === 0 && (
@@ -286,23 +291,39 @@ function ProgressChartCard() {
   );
 }
 
-/** Sayfa / adım göstergesi */
+/**
+ * Sayfa / adım göstergesi. Ortalama sınıfla değil, tam genişlikte satırın
+ * `style`'ıyla: ilk çizimde de ortada (eskiden önce solda görünüp kayıyordu).
+ * `hidden`: yerleşim ölçülene kadar görünmez, yeri aynı kalır.
+ */
 export function ProgressDots({
   index,
   count,
   label,
-  className = '',
+  hidden = false,
 }: {
   index: number;
   count: number;
   label: string;
-  className?: string;
+  hidden?: boolean;
 }) {
   return (
-    <View className={`flex-row gap-1.5 ${className}`} accessibilityRole="image" accessibilityLabel={label}>
+    <View
+      style={[DOTS_ROW, hidden && { opacity: 0 }]}
+      accessibilityRole="image"
+      accessibilityLabel={label}
+    >
       {Array.from({ length: count }, (_, i) => (
         <View key={i} className={`h-1 rounded-sm ${i === index ? 'w-[22px] bg-accent' : 'w-2 bg-border'}`} />
       ))}
     </View>
   );
 }
+
+const DOTS_ROW = {
+  width: '100%',
+  flexDirection: 'row',
+  justifyContent: 'center',
+  alignItems: 'center',
+  gap: 6,
+} as const;
