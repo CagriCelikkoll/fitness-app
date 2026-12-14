@@ -11,7 +11,7 @@
  *   kullanılmaz). iOS'ta Taptic Engine sistem ayarına kendisi uyar.
  */
 
-export type HapticKind = 'setComplete' | 'restDone' | 'record' | 'exerciseSwipe';
+export type HapticKind = 'setComplete' | 'restDone' | 'record' | 'exerciseSwipe' | 'tabSwitch';
 
 export type HapticCall =
   | {
@@ -35,7 +35,8 @@ export function hapticCall(kind: HapticKind, platform: string, enabled: boolean)
         // CONFIRM Android 11+; eski sürümlerde (Huawei / Android 9) uzun basış
         return { api: 'androidHaptics', type: 'confirm', fallback: 'long-press' };
       case 'exerciseSwipe':
-        // Odakta yana kaydırıp hareket değiştirme: en hafif tık
+      case 'tabSwitch':
+        // Odakta hareket değiştirme / alt çubukta hap yerine oturdu: en hafif tık
         return { api: 'androidHaptics', type: 'clock-tick' };
     }
   }
@@ -43,6 +44,7 @@ export function hapticCall(kind: HapticKind, platform: string, enabled: boolean)
     switch (kind) {
       case 'setComplete':
       case 'exerciseSwipe':
+      case 'tabSwitch':
         return { api: 'impact', style: 'light' };
       case 'restDone':
         return { api: 'impact', style: 'medium' };

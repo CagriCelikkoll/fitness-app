@@ -57,8 +57,8 @@ describe('havada duran alt menü', () => {
     const src = read('app/(tabs)/_layout.tsx');
     expect(src).toContain('tabBar={(props) => <FloatingTabBar {...props} />}');
     expect(src).toContain('paddingBottom: scenePadding');
-    expect(src).toContain("href: tabs.includes('gym') ? undefined : null");
-    expect(src).toContain("href: tabs.includes('exercises') ? undefined : null");
+    expect(src).toContain("<PagerTabs.Protected guard={tabs.includes('gym')}>");
+    expect(src).toContain("<PagerTabs.Protected guard={tabs.includes('exercises')}>");
   });
 
   it('üye hareket listesine Rutinler ekranından ulaşıyor (boş listede de)', () => {

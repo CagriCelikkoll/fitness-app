@@ -1,4 +1,3 @@
-import { Tabs } from 'expo-router';
 import {
   Building2,
   Dumbbell,
@@ -8,6 +7,7 @@ import {
   UserRound,
 } from 'lucide-react-native';
 import { FloatingTabBar } from '@/components/FloatingTabBar';
+import { PagerTabs } from '@/components/PagerTabs';
 import { useGymMembership } from '@/hooks/useGymMembership';
 import { useFloatingTabBarLayout } from '@/hooks/useSafeBottom';
 import { useColors, useGymTones } from '@/hooks/useTheme';
@@ -22,6 +22,10 @@ const ICON = { size: 22, strokeWidth: 1.8 } as const;
  * Rota adları değişmedi (index, gym, workout, exercises, progress, settings);
  * derin bağlantılar ve `router.push`'lar aynı. Menü havada (`FloatingTabBar`);
  * ekran içeriği menünün üstünde biter.
+ *
+ * v4.1 Bölüm 1: sekmeler yana kaydırılarak da değişir (`PagerTabs`,
+ * react-native-pager-view). Görünmeyen sekme navigatörden `Protected` ile
+ * çıkarılıyor (eskiden `href` ile gizleniyordu): sayfalar çubuktaki sekmelerle aynı.
  */
 export default function TabsLayout() {
   const COLORS = useColors();
@@ -31,7 +35,7 @@ export default function TabsLayout() {
   const { scenePadding } = useFloatingTabBarLayout();
   const tabs = visibleTabs(primary != null);
   return (
-    <Tabs
+    <PagerTabs
       tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
         tabBarActiveTintColor: COLORS.accent,
@@ -43,7 +47,7 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: COLORS.bg, paddingBottom: scenePadding },
       }}
     >
-      <Tabs.Screen
+      <PagerTabs.Screen
         name="index"
         options={{
           title: TAB_TITLES.index,
@@ -52,16 +56,17 @@ export default function TabsLayout() {
           tabBarIcon: ({ color }) => <House color={color} {...ICON} />,
         }}
       />
-      <Tabs.Screen
-        name="gym"
-        options={{
-          title: TAB_TITLES.gym,
-          href: tabs.includes('gym') ? undefined : null,
-          tabBarActiveTintColor: gymTones.ink,
-          tabBarIcon: ({ color }) => <Building2 color={color} {...ICON} />,
-        }}
-      />
-      <Tabs.Screen
+      <PagerTabs.Protected guard={tabs.includes('gym')}>
+        <PagerTabs.Screen
+          name="gym"
+          options={{
+            title: TAB_TITLES.gym,
+            tabBarActiveTintColor: gymTones.ink,
+            tabBarIcon: ({ color }) => <Building2 color={color} {...ICON} />,
+          }}
+        />
+      </PagerTabs.Protected>
+      <PagerTabs.Screen
         name="workout"
         options={{
           title: TAB_TITLES.workout,
@@ -70,16 +75,17 @@ export default function TabsLayout() {
           tabBarIcon: ({ color }) => <Dumbbell color={color} {...ICON} />,
         }}
       />
-      <Tabs.Screen
-        name="exercises"
-        options={{
-          title: TAB_TITLES.exercises,
-          headerShown: false,
-          href: tabs.includes('exercises') ? undefined : null,
-          tabBarIcon: ({ color }) => <ListChecks color={color} {...ICON} />,
-        }}
-      />
-      <Tabs.Screen
+      <PagerTabs.Protected guard={tabs.includes('exercises')}>
+        <PagerTabs.Screen
+          name="exercises"
+          options={{
+            title: TAB_TITLES.exercises,
+            headerShown: false,
+            tabBarIcon: ({ color }) => <ListChecks color={color} {...ICON} />,
+          }}
+        />
+      </PagerTabs.Protected>
+      <PagerTabs.Screen
         name="progress"
         options={{
           title: TAB_TITLES.progress,
@@ -88,7 +94,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color }) => <TrendingUp color={color} {...ICON} />,
         }}
       />
-      <Tabs.Screen
+      <PagerTabs.Screen
         name="settings"
         options={{
           title: TAB_TITLES.settings,
@@ -97,6 +103,6 @@ export default function TabsLayout() {
           tabBarIcon: ({ color }) => <UserRound color={color} {...ICON} />,
         }}
       />
-    </Tabs>
+    </PagerTabs>
   );
 }
