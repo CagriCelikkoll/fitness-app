@@ -282,7 +282,6 @@ function StepLayout({
           index={step - 1}
           count={FORM_STEP_COUNT}
           label={`Adım ${step} / ${FORM_STEP_COUNT}`}
-          className="justify-center"
         />
         {footer}
       </View>
