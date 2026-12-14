@@ -1,7 +1,8 @@
 /**
  * Titreşim (v0.13) — saf karar. Native çağrı `hapticsNative.ts`'te.
  *
- * - Set tamamlandı → hafif; dinlenme bitti → orta; rekor → başarı.
+ * - Set tamamlandı → hafif; dinlenme bitti → orta; rekor → başarı;
+ *   odakta kaydırıp hareket değiştirme → en hafif tık.
  * - Kullanıcı ayarı: Profil → Birimler ve dinlenme → "Titreşim"
  *   (`app_settings.restTimerVibrate`, varsayılan açık). Kapalıysa hiç
  *   titreşim yok.
@@ -10,10 +11,14 @@
  *   kullanılmaz). iOS'ta Taptic Engine sistem ayarına kendisi uyar.
  */
 
-export type HapticKind = 'setComplete' | 'restDone' | 'record';
+export type HapticKind = 'setComplete' | 'restDone' | 'record' | 'exerciseSwipe';
 
 export type HapticCall =
-  | { api: 'androidHaptics'; type: 'keyboard-tap' | 'long-press' | 'confirm'; fallback?: 'long-press' }
+  | {
+      api: 'androidHaptics';
+      type: 'keyboard-tap' | 'long-press' | 'confirm' | 'clock-tick';
+      fallback?: 'long-press';
+    }
   | { api: 'impact'; style: 'light' | 'medium' }
   | { api: 'notification'; type: 'success' };
 
@@ -29,11 +34,15 @@ export function hapticCall(kind: HapticKind, platform: string, enabled: boolean)
       case 'record':
         // CONFIRM Android 11+; eski sürümlerde (Huawei / Android 9) uzun basış
         return { api: 'androidHaptics', type: 'confirm', fallback: 'long-press' };
+      case 'exerciseSwipe':
+        // Odakta yana kaydırıp hareket değiştirme: en hafif tık
+        return { api: 'androidHaptics', type: 'clock-tick' };
     }
   }
   if (platform === 'ios') {
     switch (kind) {
       case 'setComplete':
+      case 'exerciseSwipe':
         return { api: 'impact', style: 'light' };
       case 'restDone':
         return { api: 'impact', style: 'medium' };

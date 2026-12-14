@@ -93,6 +93,7 @@ import { useProgressionSetting } from '@/hooks/useProgressionSetting';
 import { useColors, useContextOutline, useContextTones } from '@/hooks/useTheme';
 import { useScreenTopInset } from '@/hooks/useSafeBottom';
 import { FocusSheet } from '@/components/FocusSheet';
+import { FocusSwipe, FocusSwipeExclusion } from '@/components/FocusSwipe';
 import { RestTimerBar, useRestTimerController, type RestTimerController } from '@/components/RestTimer';
 import { RestScreen, WorkoutClock, type RestLastSet, type RestNextCard } from '@/components/RestScreen';
 import { NoteEditor } from '@/components/NoteEditor';
@@ -551,22 +552,30 @@ function SessionContent({
       {topBar}
 
       {mode === 'focus' ? (
-        <FocusView
-          key={current.se.id}
-          sessionId={sessionId}
-          row={current}
-          exerciseIndex={safeIndex}
-          rows={seData}
-          focusExercises={focusExercises}
-          supersets={supersets}
-          color={focusColor}
-          weightUnit={settings?.weightUnit ?? 'kg'}
-          onSetCompleted={(id) => handleSetCompleted(id, safeIndex)}
-          onCompleted={handleFocusCompleted}
-          onOpenList={() => setMode('list')}
-          onGoToExercise={goToExercise}
-          onFinish={() => handleFinishWorkout()}
-        />
+        // v4.1: yana kaydırınca sonraki / önceki hareket (`FocusSwipe`)
+        <FocusSwipe
+          index={safeIndex}
+          count={seData.length}
+          vibrate={settings?.restTimerVibrate ?? FALLBACK_REST_VIBRATE}
+          onChange={goToExercise}
+        >
+          <FocusView
+            key={current.se.id}
+            sessionId={sessionId}
+            row={current}
+            exerciseIndex={safeIndex}
+            rows={seData}
+            focusExercises={focusExercises}
+            supersets={supersets}
+            color={focusColor}
+            weightUnit={settings?.weightUnit ?? 'kg'}
+            onSetCompleted={(id) => handleSetCompleted(id, safeIndex)}
+            onCompleted={handleFocusCompleted}
+            onOpenList={() => setMode('list')}
+            onGoToExercise={goToExercise}
+            onFinish={() => handleFinishWorkout()}
+          />
+        </FocusSwipe>
       ) : (
         <ListView
           sessionId={sessionId}
@@ -1068,57 +1077,59 @@ function FocusView({
           </View>
         )}
 
-        {/* Set şeridi */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="mt-4"
-          contentContainerClassName="px-4 gap-1.5"
-        >
-          {sets.map((s, i) => {
-            const selected = setIndex === i;
-            const record = data.recordSetIds.has(s.id);
-            const shownWeight = !s.isCompleted && selected ? weight : s.weightKg;
-            const shownReps = !s.isCompleted && selected ? reps : s.reps;
-            const value = setValueText(shownWeight, shownReps);
-            return (
-              <Pressable
-                key={s.id}
-                onPress={() => setSelectedSetId(s.id)}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`Set ${s.setNumber}${s.isCompleted ? ', tamamlandı' : ''}${record ? ', rekor' : ''}, ${value}`}
-                className={`min-w-[84px] min-h-[52px] rounded-[14px] items-center justify-center px-2 py-2 active:opacity-70 ${
-                  selected ? 'border-2' : s.isCompleted ? 'border border-transparent' : 'border border-border'
-                }`}
-                style={{
-                  borderColor: selected ? outline : undefined,
-                  backgroundColor: s.isCompleted ? withAlpha(tones.fill, CHIP_TINT_ALPHA) : undefined,
-                }}
-              >
-                <Text
-                  className={`text-xs font-bold ${s.isCompleted ? '' : selected ? 'text-fg' : 'text-muted'}`}
-                  style={s.isCompleted ? { color: tones.ink } : undefined}
-                >
-                  Set {s.setNumber}
-                  {s.isCompleted ? ' ✓' : ''}
-                  {record ? ' 🏆' : ''}
-                </Text>
-                <Text numberOfLines={1} className={`font-display text-[15px] ${s.isCompleted || selected ? 'text-fg' : 'text-muted'}`}>
-                  {setChipText(shownWeight, shownReps)}
-                </Text>
-              </Pressable>
-            );
-          })}
-          <Pressable
-            onPress={data.handleAddSet}
-            accessibilityRole="button"
-            accessibilityLabel="Set ekle"
-            className="w-[60px] min-h-[52px] rounded-[14px] items-center justify-center border border-dashed border-border active:opacity-70"
+        {/* Set şeridi (kendi yatay kaydırması; hareket geçişi burada başlamaz) */}
+        <FocusSwipeExclusion>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="mt-4"
+            contentContainerClassName="px-4 gap-1.5"
           >
-            <Plus color={COLORS.text} size={18} />
-          </Pressable>
-        </ScrollView>
+            {sets.map((s, i) => {
+              const selected = setIndex === i;
+              const record = data.recordSetIds.has(s.id);
+              const shownWeight = !s.isCompleted && selected ? weight : s.weightKg;
+              const shownReps = !s.isCompleted && selected ? reps : s.reps;
+              const value = setValueText(shownWeight, shownReps);
+              return (
+                <Pressable
+                  key={s.id}
+                  onPress={() => setSelectedSetId(s.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`Set ${s.setNumber}${s.isCompleted ? ', tamamlandı' : ''}${record ? ', rekor' : ''}, ${value}`}
+                  className={`min-w-[84px] min-h-[52px] rounded-[14px] items-center justify-center px-2 py-2 active:opacity-70 ${
+                    selected ? 'border-2' : s.isCompleted ? 'border border-transparent' : 'border border-border'
+                  }`}
+                  style={{
+                    borderColor: selected ? outline : undefined,
+                    backgroundColor: s.isCompleted ? withAlpha(tones.fill, CHIP_TINT_ALPHA) : undefined,
+                  }}
+                >
+                  <Text
+                    className={`text-xs font-bold ${s.isCompleted ? '' : selected ? 'text-fg' : 'text-muted'}`}
+                    style={s.isCompleted ? { color: tones.ink } : undefined}
+                  >
+                    Set {s.setNumber}
+                    {s.isCompleted ? ' ✓' : ''}
+                    {record ? ' 🏆' : ''}
+                  </Text>
+                  <Text numberOfLines={1} className={`font-display text-[15px] ${s.isCompleted || selected ? 'text-fg' : 'text-muted'}`}>
+                    {setChipText(shownWeight, shownReps)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            <Pressable
+              onPress={data.handleAddSet}
+              accessibilityRole="button"
+              accessibilityLabel="Set ekle"
+              className="w-[60px] min-h-[52px] rounded-[14px] items-center justify-center border border-dashed border-border active:opacity-70"
+            >
+              <Plus color={COLORS.text} size={18} />
+            </Pressable>
+          </ScrollView>
+        </FocusSwipeExclusion>
       </ScrollView>
 
       {/* Alt: Seti tamamla + Sıradaki */}
